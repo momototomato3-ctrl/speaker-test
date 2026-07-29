@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>スピーカー・フォロワーテスト</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Kaku Gothic ProN','Meiryo',sans-serif;background:#f5f5f0;color:#1a1a1a;font-size:15px;line-height:1.7}
+.container{max-width:680px;margin:0 auto;padding:1.5rem 1rem 4rem}
+h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.subtitle{font-size:13px;color:#666;margin-bottom:1.5rem}
+.name-block{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.name-block label{font-size:13px;color:#888;display:block;margin-bottom:6px}
+.name-block input{width:100%;padding:8px 10px;border:1px solid #d0d0c8;border-radius:6px;font-size:14px;font-family:inherit}
+.q-block{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.q-label{font-size:11px;color:#aaa;margin-bottom:4px;letter-spacing:.04em}
+.q-text{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:10px;line-height:1.6}
+.choices label{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:#333;transition:background .12s;line-height:1.5}
+.choices label:hover{background:#f5f5f0}
+.choices input[type=radio],.choices input[type=checkbox]{margin-top:3px;flex-shrink:0;accent-color:#1a6b3c}
+textarea{width:100%;min-height:90px;font-size:13px;resize:vertical;padding:8px 10px;border:1px solid #d0d0c8;border-radius:6px;background:#fafaf8;color:#1a1a1a;font-family:inherit;line-height:1.6}
+textarea:focus{outline:none;border-color:#888}
+.yes-no{display:flex;gap:8px;margin-top:6px}
+.yn-btn{flex:1;padding:9px;border:1px solid #d0d0c8;border-radius:6px;background:#fafaf8;color:#555;cursor:pointer;font-size:13px;transition:all .12s;font-family:inherit}
+.yn-btn.sel-yes{background:#e8f5ee;border-color:#1a6b3c;color:#1a6b3c;font-weight:600}
+.yn-btn.sel-no{background:#fdecea;border-color:#c0392b;color:#c0392b;font-weight:600}
+.prog-wrap{margin-bottom:1.5rem}
+.prog-label{display:flex;justify-content:space-between;font-size:12px;color:#888;margin-bottom:4px}
+.prog-bar{height:5px;background:#e8e8e0;border-radius:3px;overflow:hidden}
+.prog-inner{height:100%;background:#1a6b3c;border-radius:3px;transition:width .25s}
+.submit-btn{width:100%;padding:14px;background:#1a6b3c;border:none;border-radius:10px;font-size:15px;font-weight:600;color:#fff;cursor:pointer;margin-top:.5rem;transition:opacity .15s;font-family:inherit}
+.submit-btn:hover{opacity:.88}
+.submit-btn:disabled{opacity:.45;cursor:not-allowed}
+.result-area{display:none;background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:1.25rem;margin-top:1.5rem}
+.score-big{font-size:40px;font-weight:700;text-align:center;margin-bottom:2px;color:#1a1a1a}
+.score-sub{font-size:14px;color:#888;text-align:center;margin-bottom:1rem}
+.badge{display:block;padding:6px 0;border-radius:8px;font-size:14px;font-weight:600;text-align:center;margin-bottom:1.2rem}
+.badge-pass{background:#e8f5ee;color:#1a6b3c}
+.badge-fail{background:#fdecea;color:#c0392b}
+.section-label{font-size:11px;font-weight:600;color:#aaa;letter-spacing:.06em;text-transform:uppercase;margin:1rem 0 .4rem}
+.detail-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f0f0e8;font-size:13px}
+.detail-row:last-child{border-bottom:none}
+.dot{width:18px;height:18px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+.dot-ok{background:#1a6b3c}
+.dot-ng{background:#c0392b}
+.dot-na{background:#aaa}
+.q-num{color:#bbb;min-width:56px;font-size:12px}
+.q-res{flex:1;color:#333}
+.q-ans{font-size:12px;color:#c0392b;margin-top:2px}
+.status-msg{font-size:12px;color:#888;text-align:center;margin-top:.5rem}
+.sheet-ok{font-size:12px;color:#1a6b3c;text-align:center;margin-top:.8rem}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>スピーカー・フォロワーテスト</h1>
+<p class="subtitle">全21問に回答して送信してください。</p>
+
+<div class="name-block">
+  <label>お名前（必須）</label>
+  <input type="text" id="user-name" placeholder="例：山田 花子" oninput="updateProgress()">
+</div>
+<div class="name-block">
+  <label>紹介者名／バディ・コンプレッション（必須）</label>
+  <input type="text" id="user-referrer" placeholder="例：鈴木 一郎" oninput="updateProgress()">
+</div>
+
+<div class="prog-wrap">
+  <div class="prog-label"><span>回答状況</span><span id="prog-txt">0 / 21</span></div>
+  <div class="prog-bar"><div class="prog-inner" id="prog-inner" style="width:0%"></div></div>
+</div>
+
+<div id="questions"></div>
+
+<button class="submit-btn" id="submit-btn" onclick="submitTest()">採点して送信する</button>
+<p class="status-msg" id="status-msg"></p>
+
+<div class="result-area" id="result-area">
+  <div id="result-content"></div>
+</div>
+
+</div>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbycNeGpPBlJu4UoFk0yIScYwH-JjwulEeEc6UAniF5yy-RnRY4fNGW_zDNl8eR-Pce9gg/exec";
+
+const QS = [
+  {id:1,type:"radio",text:"なぜ、勉強会のスピーカーをするのですか？",
+   opts:["自分の知識を披露して評価を上げるため","成幸者の考え方を深く理解し、伝える力を磨き、周囲へ良い影響を与えられる自分になるため","勉強会への参加義務を果たすため","SNSのフォロワーや知名度を増やすため"],ans:["成幸者の考え方を深く理解し、伝える力を磨き、周囲へ良い影響を与えられる自分になるため"]},
+  {id:2,type:"radio",text:"なぜ、事前MTGが必要だと思いますか？",
+   opts:["勉強会の時間を短縮するため","スピーカー同士で雑談をするため","新規さんにとって最高の場づくりを行うために、参加メンバーとの意識合わせや目的・ゴール確認、新規情報共有が必要だから","勉強会の参加人数を増やすため"],ans:["新規さんにとって最高の場づくりを行うために、参加メンバーとの意識合わせや目的・ゴール確認、新規情報共有が必要だから"]},
+  {id:3,type:"check",text:"事前MTGとは何をしますか？（正しいものを４つ選べ）",
+   opts:["目的とゴールの確認をする","新規情報のシェアをする","自己紹介の順番や内容のすり合わせをする","スピーカーとして不安な点をフォロワーに確認する","勉強会後の売上報告をする","全員で台本を丸暗記する","新規さんへ商品の営業方法を決める","勉強会の参加費を決める"],
+   ans:["目的とゴールの確認をする","新規情報のシェアをする","自己紹介の順番や内容のすり合わせをする","スピーカーとして不安な点をフォロワーに確認する"]},
+  {id:4,type:"yn",text:"Zoomは立てることが出来て、リンクを必要な場所へ送信できますか？",ans:"yes"},
+  {id:5,type:"yn",text:"画面共有はできますか？",ans:"yes"},
+  {id:6,type:"radio",text:"スピーカーとして、ふさわしい服装・環境は整っていますか？",
+   opts:["清潔感のある服装と、周囲の雑音が少ない環境を整えている","ベッドで横になりながら参加している","テレビをつけたまま参加している","暗い部屋で顔が見えにくい状態で参加している"],ans:["清潔感のある服装と、周囲の雑音が少ない環境を整えている"]},
+  {id:7,type:"check",text:"勉強会にて、安心安全な場づくりをする為に、あなたは何をしますか？（正しいものを４つ選べ）",
+   opts:["笑顔で参加する","相手の話にうなずきながら聞く","相手の話を否定せず受け止める","リアクションやあいづちを意識する","他の参加者の発言を遮って自分の話を優先する","無表情でスマホを見ながら参加する","発言した人を比較・批判する","相手の話を聞かずに作業をする"],
+   ans:["笑顔で参加する","相手の話にうなずきながら聞く","相手の話を否定せず受け止める","リアクションやあいづちを意識する"]},
+  {id:8,type:"radio",text:"入会理由を聞くのはなぜですか？",
+   opts:["人は忘れる生き物だからこそ、何度も口に出して初心や決断を思い出し、自分の変化を感じやすくするため","毎回同じ話をして時間を埋めるため","誰が一番良い入会理由かを比較するため","勉強会の参加条件として義務化されているため"],ans:["人は忘れる生き物だからこそ、何度も口に出して初心や決断を思い出し、自分の変化を感じやすくするため"]},
+  {id:9,type:"text",text:"みりすの理念を記入してください",ans:"free"},
+  {id:10,type:"check",text:"理念の大切さについて、該当するものを３つ選んでください。",
+   opts:["行動の指針となるもの","みりすのあるべき姿や目的を明確にするもの","物事のあるべき状態についての基本的な考え方","売上だけを最優先にするためのルール","他人と比較して優劣を決めるための基準","勉強会の参加人数を増やすためだけのもの"],
+   ans:["行動の指針となるもの","みりすのあるべき姿や目的を明確にするもの","物事のあるべき状態についての基本的な考え方"]},
+  {id:11,type:"check",text:"松下村塾とは？説明として正しいものを４つ選んでください。",
+   opts:["吉田松陰が現在の山口県萩市に作った塾である","伊藤博文や高杉晋作など、明治維新を支えた人物を輩出した","先生が一方的に教えるのではなく、塾生同士のディスカッションを大切にしていた","「あなたの志（夢）はなんですか？」と問いかけ、学びを行動につなげることを伝えていた","テストの点数だけを重視する教育方針だった","武術だけを教えるための道場だった","海外留学のための語学学校だった","身分の高い人しか入塾できない塾だった"],
+   ans:["吉田松陰が現在の山口県萩市に作った塾である","伊藤博文や高杉晋作など、明治維新を支えた人物を輩出した","先生が一方的に教えるのではなく、塾生同士のディスカッションを大切にしていた","「あなたの志（夢）はなんですか？」と問いかけ、学びを行動につなげることを伝えていた"]},
+  {id:12,type:"check",text:"松下村塾とみりすの共通しているところとして、正しいものを４つ選んでください。",
+   opts:["相手の考えに耳を傾けながら、自分自身を磨いていくところ","周りの強みや個性を見つけ、伸ばしていくところ","人間力を高めながら、実践を通して学んでいくところ","経営者として大切な考え方や行動を身につけていくところ","点数や順位だけで人を評価するところ","一方的に考えを押し付ける教育をするところ","個人プレーを優先し、仲間と関わらないところ","学ぶだけで行動しなくても良いところ"],
+   ans:["相手の考えに耳を傾けながら、自分自身を磨いていくところ","周りの強みや個性を見つけ、伸ばしていくところ","人間力を高めながら、実践を通して学んでいくところ","経営者として大切な考え方や行動を身につけていくところ"]},
+  {id:13,type:"check",text:"3人目の石切職人の話では、何を伝えたいですか？（正しいものを４つ選んでください。）",
+   opts:["考え方ひとつで、同じ仕事でも10年後の結果が大きく変わること","ビジネスで成幸する人は、3人目の石切職人のような視点を持っていること","「あなたはどうなりたいか？どこを目指すのか？」を考えるきっかけにすること","1人目や2人目が悪いのではなく、考え方の違いを伝えていること","石切りの技術力だけが成功に必要だということ","与えられた仕事を嫌々やることが大切だということ","他人より楽をする方法を探すことが重要だということ","仕事はお金のためだけにやるものだということ"],
+   ans:["考え方ひとつで、同じ仕事でも10年後の結果が大きく変わること","ビジネスで成幸する人は、3人目の石切職人のような視点を持っていること","「あなたはどうなりたいか？どこを目指すのか？」を考えるきっかけにすること","1人目や2人目が悪いのではなく、考え方の違いを伝えていること"]},
+  {id:14,type:"check",text:"事業主意識とは？何を伝えたいですか？（正しいものを４つ選んでください。）",
+   opts:["「何のためにやるのか」というビジョンや目的を明確にして行動する姿勢が大切であること","自分の立ち振る舞いや仕事が、お客様の未来や人生にどうつながるかを考えることが重要であること","専門スキルだけでなく、ビジネスマインドや実践力が必要であること","知ってもらいたい・広めたい・行動してもらいたいと思うなら、主体的に取り組む意識が必要であること","とにかく技術力だけ高めれば選ばれるということ","売上だけを追えばお客様のことは考えなくて良いということ","誰かに指示されるまで行動しないことが大切だということ","ビジネスは規模が大きい人だけが学ぶものだということ"],
+   ans:["「何のためにやるのか」というビジョンや目的を明確にして行動する姿勢が大切であること","自分の立ち振る舞いや仕事が、お客様の未来や人生にどうつながるかを考えることが重要であること","専門スキルだけでなく、ビジネスマインドや実践力が必要であること","知ってもらいたい・広めたい・行動してもらいたいと思うなら、主体的に取り組む意識が必要であること"]},
+  {id:15,type:"check",text:"ダイジェスト版セミナーとは何か？（正しいものを４つ選んでください。）",
+   opts:["マスタープログラムの中でも「まず押さえるべき重要ポイント」を凝縮したセミナーである","12時間・休みなしという環境で、本気度が問われるセミナーである","成功者の登竜門や、成幸の種を持った人が集まるサバイバルオーディションと言われている","今乃代表の想いを受け継ぎ、壽命和美理事が伝えているセミナーである","短時間で楽に稼げるテクニックだけを学ぶセミナーである","一度受ければ復習や再受講は必要ないセミナーである","休憩が多く、気軽に参加できるレクリエーション形式のセミナーである","特定の人だけが受講できる趣味の交流会である"],
+   ans:["マスタープログラムの中でも「まず押さえるべき重要ポイント」を凝縮したセミナーである","12時間・休みなしという環境で、本気度が問われるセミナーである","成功者の登竜門や、成幸の種を持った人が集まるサバイバルオーディションと言われている","今乃代表の想いを受け継ぎ、壽命和美理事が伝えているセミナーである"]},
+  {id:16,type:"check",text:"本学と末学とは？（正しいものを４つ選んでください。）",
+   opts:["本学とは、物事の本質や本当に大切なことを指す","末学とは、資格・ノウハウ・専門技術などを指す","末学も必要だが、まず人格や徳などの本学を磨くことが大切である","本学を磨かなければ、本当の意味で成幸することは難しい","資格や技術だけあれば人間性は不要である","本学とは、テストで良い点を取るための知識である","末学はすべて不要なので学ばなくて良い","人格や徳よりも、知識量だけが重要である"],
+   ans:["本学とは、物事の本質や本当に大切なことを指す","末学とは、資格・ノウハウ・専門技術などを指す","末学も必要だが、まず人格や徳などの本学を磨くことが大切である","本学を磨かなければ、本当の意味で成幸することは難しい"]},
+  {id:17,type:"check",text:"究極の起業家とは？（正しいものを４つ選んでください。）",
+   opts:["自分がいなくなっても成長し続ける仕組みを作れる人","人に愛や勇気を伝え、長く影響を与え続けられる人","自分だけが成功すれば良いのではなく、その先の未来にも貢献できる人","ガンジーやマザーテレサのように、人々へ良い影響を与え続ける存在を目指すこと","自分一人の利益だけを優先する人","短期間で大きく稼ぐことだけを目的にする人","自分がいないと何も回らない状態を作る人","人との関わりを持たず、個人プレーだけで成果を出す人"],
+   ans:["自分がいなくなっても成長し続ける仕組みを作れる人","人に愛や勇気を伝え、長く影響を与え続けられる人","自分だけが成功すれば良いのではなく、その先の未来にも貢献できる人","ガンジーやマザーテレサのように、人々へ良い影響を与え続ける存在を目指すこと"]},
+  {id:18,type:"text",text:"1000人のみりすウーマンになったらの図について、教えてください。",ans:"free"},
+  {id:19,type:"text",text:"みりすのビジョンを記入してください。",ans:"free"},
+  {id:20,type:"text",text:"周年イベントについて、あなたはどう伝えますか？",ans:"free"},
+  {id:21,type:"check",text:"稲盛和夫さんは、どういう方なのか？（正しいものを４つ選んでください。）",
+   opts:["「経営の神様」と言われている人物である","京セラの創業者である","JAL（日本航空）の経営再建に携わり、V字回復させた実績を持つ","成果を出す上で「考え方」が何より大切だと伝えている","スポーツ選手として世界で活躍した人物である","お金だけを最優先にする経営を推奨していた","一人で仕事をすることだけを大切にしていた","技術だけあれば人間性は不要だと伝えていた"],
+   ans:["「経営の神様」と言われている人物である","京セラの創業者である","JAL（日本航空）の経営再建に携わり、V字回復させた実績を持つ","成果を出す上で「考え方」が何より大切だと伝えている"]}
+];
+
+const CORRECT_TEXTS={};
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildQuestions(){
+  const cont=document.getElementById("questions");
+  QS.forEach(q=>{
+    const div=document.createElement("div");
+    div.className="q-block";
+    let html=`<div class="q-label">問題 ${q.id} / 21</div><div class="q-text">${q.text}</div>`;
+    if(q.type==="radio"){
+      CORRECT_TEXTS[q.id]=q.ans;
+      const shuffled=shuffle(q.opts);
+      html+=`<div class="choices">`;
+      shuffled.forEach(o=>{
+        const v=encodeOpt(o);
+        html+=`<label><input type="radio" name="q${q.id}" value="${v}" data-text="${o.replace(/"/g,'&quot;')}" onchange="updateProgress()"> ${o}</label>`;
+      });
+      html+=`</div>`;
+    } else if(q.type==="check"){
+      CORRECT_TEXTS[q.id]=q.ans;
+      const shuffled=shuffle(q.opts);
+      html+=`<div class="choices">`;
+      shuffled.forEach(o=>{
+        const v=encodeOpt(o);
+        html+=`<label><input type="checkbox" name="q${q.id}" value="${v}" data-text="${o.replace(/"/g,'&quot;')}" onchange="updateProgress()"> ${o}</label>`;
+      });
+      html+=`</div>`;
+    } else if(q.type==="yn"){
+      html+=`<div class="yes-no">
+        <button class="yn-btn" id="yes-${q.id}" onclick="selYN(${q.id},'yes')">はい（できる）</button>
+        <button class="yn-btn" id="no-${q.id}" onclick="selYN(${q.id},'no')">いいえ（まだ）</button>
+      </div>`;
+    } else {
+      html+=`<textarea id="txt-${q.id}" rows="4" placeholder="こちらに記入してください" oninput="updateProgress()"></textarea>`;
+    }
+    div.innerHTML=html;
+    cont.appendChild(div);
+  });
+}
+
+function encodeOpt(t){return t.substring(0,8).replace(/[^\w\u3040-\u9FFF]/g,'_')}
+
+function selYN(id,v){
+  document.getElementById("yes-"+id).className="yn-btn"+(v==="yes"?" sel-yes":"");
+  document.getElementById("no-"+id).className="yn-btn"+(v==="no"?" sel-no":"");
+  updateProgress();
+}
+
+function getAnsText(q){
+  if(q.type==="radio"){
+    const el=document.querySelector(`input[name="q${q.id}"]:checked`);
+    return el?el.dataset.text:null;
+  } else if(q.type==="check"){
+    const els=[...document.querySelectorAll(`input[name="q${q.id}"]:checked`)];
+    return els.length?els.map(e=>e.dataset.text):null;
+  } else if(q.type==="yn"){
+    if(document.getElementById("yes-"+q.id).classList.contains("sel-yes")) return "yes";
+    if(document.getElementById("no-"+q.id).classList.contains("sel-no")) return "no";
+    return null;
+  } else {
+    const v=document.getElementById("txt-"+q.id).value.trim();
+    return v||null;
+  }
+}
+
+function scoreQ(q,ans){
+  if(ans===null) return "unanswered";
+  if(q.ans==="free") return "free";
+  if(q.type==="yn") return ans===q.ans?"correct":"wrong";
+  if(q.type==="radio") return q.ans.includes(ans)?"correct":"wrong";
+  if(q.type==="check"){
+    const sel=Array.isArray(ans)?[...ans].sort():[];
+    const cor=[...q.ans].sort();
+    return JSON.stringify(sel)===JSON.stringify(cor)?"correct":"wrong";
+  }
+}
+
+function updateProgress(){
+  let c=0;
+  QS.forEach(q=>{if(getAnsText(q)!==null)c++;});
+  document.getElementById("prog-txt").textContent=c+" / 21";
+  document.getElementById("prog-inner").style.width=(c/21*100)+"%";
+}
+
+async function submitTest(){
+  const name=document.getElementById("user-name").value.trim();
+  if(!name){alert("お名前を入力してください");return;}
+
+  const btn=document.getElementById("submit-btn");
+  btn.disabled=true;
+  btn.textContent="採点中...";
+
+  const gradable=QS.filter(q=>q.ans!=="free");
+  let correct=0;
+  const results=[];
+  const allAnswers={};
+
+  QS.forEach(q=>{
+    const ans=getAnsText(q);
+    const s=scoreQ(q,ans);
+    if(s==="correct") correct++;
+    const ansStr=Array.isArray(ans)?ans.join("、"):(ans||"未回答");
+    allAnswers["Q"+q.id]=ansStr;
+    results.push({q,ans,s,ansStr});
+  });
+
+  const pct=Math.round(correct/gradable.length*100);
+  const passed=pct>=80;
+  const now=new Date().toLocaleString("ja-JP");
+
+  // 結果表示
+  const ra=document.getElementById("result-area");
+  ra.style.display="block";
+  document.getElementById("result-content").innerHTML=`
+<div class="section-label">採点結果</div>
+<div class="score-big">${correct} / ${gradable.length}</div>
+<div class="score-sub">正答率 ${pct}%（記述${QS.filter(q=>q.ans==="free").length}問は別途確認）</div>
+<span class="badge ${passed?"badge-pass":"badge-fail"}">${passed?"✓ 合格（80%以上）":"✗ 不合格（80%未満）"}</span>
+<div class="section-label">問題別結果</div>
+${results.map(r=>`
+<div class="detail-row">
+  <div class="dot ${r.s==="correct"?"dot-ok":r.s==="wrong"?"dot-ng":"dot-na"}">${r.s==="correct"?"✓":r.s==="wrong"?"✗":"?"}</div>
+  <div class="q-num">問題${r.q.id}</div>
+  <div style="flex:1">
+    <div class="q-res">${r.s==="correct"?"正解":r.s==="wrong"?"不正解":r.s==="free"?"記述":"未回答"}</div>
+    ${r.s==="wrong"?`<div class="q-ans">正解：${r.q.ans.join("、")}</div>`:""}
+  </div>
+</div>`).join("")}
+<p id="sheet-status" class="sheet-ok" style="display:none">✓ 結果をスプレッドシートに送信しました</p>`;
+
+  ra.scrollIntoView({behavior:"smooth"});
+  btn.textContent="採点完了";
+
+  // スプレッドシートに送信
+  try{
+    const params=new URLSearchParams();
+    params.append("name",name);
+    params.append("referrer",document.getElementById("user-referrer").value.trim());
+    params.append("date",now);
+    params.append("score",correct+"/"+gradable.length);
+    params.append("pct",String(pct));
+    params.append("passed",passed?"合格":"不合格");
+    params.append("aiFeedback","");
+    Object.keys(allAnswers).forEach(k=>params.append(k,String(allAnswers[k]).substring(0,300)));
+    // フォーム送信方式（最も確実）
+    const form = document.createElement("form");
+    form.method = "GET";
+    form.action = SHEET_URL;
+    form.target = "hidden-iframe";
+    for (const [key, value] of params.entries()) {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = key;
+      input.value = value;
+      form.appendChild(input);
+    }
+    const hiddenIframe = document.createElement("iframe");
+    hiddenIframe.name = "hidden-iframe";
+    hiddenIframe.style.display = "none";
+    document.body.appendChild(hiddenIframe);
+    document.body.appendChild(form);
+    form.submit();
+    document.getElementById("sheet-status").style.display="block";
+  } catch(e){
+    console.warn("送信エラー",e);
+  }
+}
+
+buildQuestions();
+updateProgress();
+</script>
+</body>
+</html>
